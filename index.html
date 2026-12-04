@@ -394,20 +394,21 @@ $$('.lang button').forEach(b => b.addEventListener('click', () => applyLang(b.da
 /* ---------- timeline ----------
    Each segment = a slice of scroll (in viewport heights) mapped to footage. */
 const track = $('#track');
+const hold = (p, a, b) => clamp((p - a) / (1 - a - b));
 const SEG = [
-  { key: 'hero',   vh: isMobile ? 150 : 180, shot: p => ['c1', p] },
-  { key: 'diag',   vh: isMobile ? 200 : 240, shot: p => ['c2', p] },
-  { key: 'inside', vh: isMobile ? 260 : 320, shot: p => p < .5 ? ['c3', p / .5] : ['c4', (p - .5) / .5] },
-  { key: 'wash',   vh: isMobile ? 200 : 230, shot: p => ['c5', p] },
+  { key: 'hero',   vh: isMobile ? 120 : 140, shot: p => ['c1', hold(p, .07, .04)] },
+  { key: 'diag',   vh: isMobile ? 170 : 200, shot: p => ['c2', hold(p, .04, .1)] },
+  { key: 'inside', vh: isMobile ? 220 : 260, shot: p => p < .5 ? ['c3', hold(p / .5, .02, .12)] : ['c4', hold((p - .5) / .5, 0, .06)] },
+  { key: 'wash',   vh: isMobile ? 170 : 190, shot: p => ['c5', hold(p, .05, .14)] },
   { key: 'svc',    vh: 0,                    shot: () => ['c5', 1] },
-  { key: 'area',   vh: isMobile ? 200 : 230, shot: p => p < .07 ? ['c5', 1] : ['c6', (p - .07) / .93] }
+  { key: 'area',   vh: isMobile ? 170 : 200, shot: p => p < .07 ? ['c5', 1] : ['c6', hold((p - .07) / .93, 0, .12)] }
 ];
 const RAIL_SEG = ['hero', 'diag', 'inside', 'wash', 'svc', 'area'];
 let starts = [], total = 0, contactStart = 0, contactEnd = 1;
 function layout() {
   const H = innerHeight;
   const trackDist = Math.max(0, track.scrollWidth - innerWidth);
-  SEG.find(s => s.key === 'svc').px = trackDist + H * .9;
+  SEG.find(s => s.key === 'svc').px = trackDist * 1.1 + H * .6;
   let y = 0; starts = [];
   SEG.forEach(s => { if (s.key !== 'svc') s.px = s.vh / 100 * H; starts.push(y); y += s.px; });
   total = y;
@@ -428,13 +429,15 @@ function load(c, i) {
   return new Promise(res => {
     if (IMG[c][i]) return res();
     const im = new Image(); im.decoding = 'async';
-    im.onload = () => { IMG[c][i] = im; res(); }; im.onerror = () => res();
+    im.onload = () => { IMG[c][i] = im; if (c === cur.c) lastKey = ''; res(); }; im.onerror = () => res();
     im.src = `frames/${c}/${pad(i + 1)}.webp`;
   });
 }
+const MIN_STEP = isMobile ? 2 : 1;
+const started = {};
 async function loadClip(c, step = 1, onProg) {
   const n = FR_[c]; let done = 0; const idx = [];
-  for (let s = step; s >= 1; s = Math.floor(s / 2)) { for (let i = 0; i < n; i += s) if (!idx.includes(i)) idx.push(i); if (s === 1) break; }
+  for (let s = Math.max(step, MIN_STEP); s >= MIN_STEP; s = Math.floor(s / 2)) { for (let i = 0; i < n; i += s) if (!idx.includes(i)) idx.push(i); if (s === MIN_STEP) break; }
   let k = 0;
   const worker = async () => { while (k < idx.length) { const i = idx[k++]; await load(c, i); done++; onProg && onProg(done / idx.length); } };
   await Promise.all(Array.from({ length: 6 }, worker));
@@ -448,7 +451,7 @@ function nearest(c, f) {
 /* ---------- canvas ---------- */
 const cv = $('#film'), g = cv.getContext('2d');
 let DPR = 1;
-function size() { DPR = Math.min(devicePixelRatio || 1, 2); cv.width = innerWidth * DPR; cv.height = innerHeight * DPR; layout(); }
+function size() { DPR = Math.min(devicePixelRatio || 1, 2); cv.width = innerWidth * DPR; cv.height = innerHeight * DPR; g.imageSmoothingQuality = 'high'; lastKey = ''; layout(); }
 const FOCAL = { c1: isMobile ? .74 : .62, c2: .56, c3: .6, c4: .5, c5: .5, c6: .52 };
 function drawImg(im, alpha, c) {
   if (!im) return;
@@ -457,13 +460,17 @@ function drawImg(im, alpha, c) {
   const fx = FOCAL[c] ?? .5; const x = Math.min(0, Math.max(W - w, W / 2 - w * fx));
   g.globalAlpha = alpha; g.drawImage(im, x, (H - h) / 2, w, h); g.globalAlpha = 1;
 }
-let cur = { c: 'c1', f: 0 };
-function draw(c, fTarget) {
-  if (c !== cur.c) cur = { c, f: fTarget }; else cur.f += (fTarget - cur.f) * (reduce ? 1 : .35);
-  const f = cur.f, i0 = Math.floor(f), fr = f - i0;
-  const a = IMG[c][i0] || nearest(c, f), b = IMG[c][Math.min(i0 + 1, FR_[c] - 1)];
+let cur = { c: 'c1', f: 0 }, lastT = 0, lastKey = '';
+function draw(c, fTarget, dt) {
+  if (c !== cur.c) cur = { c, f: fTarget }; else cur.f += (fTarget - cur.f) * (reduce ? 1 : 1 - Math.exp(-dt * 14));
+  if (Math.abs(fTarget - cur.f) < .01) cur.f = fTarget;
+  const f = cur.f, s = MIN_STEP, i0 = Math.floor(f / s) * s, fr = (f - i0) / s;
+  const key = c + ':' + f.toFixed(2) + ':' + cv.width;
+  if (key === lastKey) return; lastKey = key;
+  const a = IMG[c][i0] || nearest(c, f), b = IMG[c][Math.min(i0 + s, FR_[c] - 1)];
   drawImg(a, 1, c);
-  if (b && fr > .02 && b !== a) drawImg(b, fr, c);
+  if (b && fr > .03 && b !== a) drawImg(b, fr, c);
+  if (!started[c]) { started[c] = 1; loadClip(c, 4); }
 }
 
 /* ---------- overlays ---------- */
@@ -483,7 +490,17 @@ function buildRail() {
     li.querySelector('button').onclick = () => scrollToY(y); li.dataset.i = i; ol.appendChild(li);
   });
 }
-function scrollToY(y) { if (lenis) lenis.scrollTo(y, { duration: 1.8 }); else scrollTo({ top: y, behavior: reduce ? 'auto' : 'smooth' }); }
+function scrollToY(y) {
+  const from = lenis ? lenis.scroll : scrollY;
+  if (Math.abs(y - from) < innerHeight * 1.6) { if (lenis) lenis.scrollTo(y, { duration: 1.2 }); else scrollTo({ top: y, behavior: reduce ? 'auto' : 'smooth' }); return; }
+  const dip = $('#dip'); dip.style.transition = 'opacity .28s'; dip.style.zIndex = 45; jumping = true; dip.style.opacity = 1;
+  setTimeout(() => {
+    if (lenis) lenis.scrollTo(y, { immediate: true, force: true }); else scrollTo(0, y);
+    const w = where(Math.min(y, total - 1)); const [c] = y >= total ? ['c6'] : w.s.shot(w.p); if (!started[c]) { started[c] = 1; loadClip(c, 4); }
+    setTimeout(() => { jumping = false; dip.style.opacity = 0; setTimeout(() => { dip.style.transition = ''; dip.style.zIndex = ''; }, 300); }, 120);
+  }, 300);
+}
+let jumping = false;
 const GO = { 0: () => 0, 1: () => starts[1] + innerHeight * .4, 3: () => starts[3] + innerHeight * .2, 4: () => starts[4] + 2, 5: () => starts[5] + innerHeight * 1.2, 7: () => contactEnd + 2 };
 $$('[data-go]').forEach(a => a.addEventListener('click', e => { e.preventDefault(); const fn = GO[a.dataset.go]; if (fn) scrollToY(fn()); }));
 
@@ -498,7 +515,7 @@ $('#form').addEventListener('submit', e => {
 
 /* ---------- scroll ---------- */
 let lenis = null;
-if (!reduce && window.Lenis) { lenis = new window.Lenis({ duration: 1.2, smoothWheel: true }); window.__lenis = lenis; }
+if (!reduce && window.Lenis) { lenis = new window.Lenis({ lerp: .085, wheelMultiplier: .85, touchMultiplier: 1.4, smoothWheel: true }); window.__lenis = lenis; }
 
 function frame(time) {
   if (lenis) lenis.raf(time);
@@ -509,11 +526,12 @@ function frame(time) {
     const pc = clamp((y - contactStart) / Math.max(1, contactEnd - contactStart));
     [c, p] = ['c6', 1 - pc];
   } else [c, p] = w.s.shot(w.p);
-  draw(c, clamp(p) * (FR_[c] - 1));
+  const dt = Math.min(.05, (time - lastT) / 1000 || .016); lastT = time;
+  draw(c, clamp(p) * (FR_[c] - 1), dt);
 
   // dip to black on the coil -> house cut
   const dipA = w.s.key === 'area' && y < total ? 1 - Math.abs(w.p - .07) / .07 : 0;
-  $('#dip').style.opacity = clamp(dipA);
+  if (!jumping) $('#dip').style.opacity = clamp(dipA);
 
   // overlays
   let sL = 0, sB = 0;
@@ -554,6 +572,7 @@ size(); if (lang !== 'fr') applyLang(lang);
 if (lenis) lenis.stop();
 (async () => {
   const bar = $('#loadBar');
+  started.c1 = 1;
   await loadClip('c1', 4, p => bar.style.transform = `scaleX(${p * .8})`);
   await Promise.all([0, 1, 2, 3].map(i => load('c2', i)));
   bar.style.transform = 'scaleX(1)';
@@ -561,7 +580,7 @@ if (lenis) lenis.stop();
   layout();
   setTimeout(() => { $('#loader').classList.add('done'); lenis && lenis.start(); }, 250);
   requestAnimationFrame(frame);
-  for (const c of ORDER) await loadClip(c, 4);
+  for (const c of ORDER) { if (!started[c]) { started[c] = 1; await loadClip(c, 4); } }
 })();
 })();
 </script>
