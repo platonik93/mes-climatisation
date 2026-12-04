@@ -6,6 +6,8 @@
 <title>M.E.S Climatisation — Climatisation & chauffage | Laval & Rive-Nord</title>
 <meta name="description" content="M.E.S Climatisation : lavage, inspection et entretien de thermopompes murales et de systèmes centraux à Laval et sur la Rive-Nord. Plus de 10 ans d'expérience. Soumission gratuite : 514 867-4716.">
 <meta name="theme-color" content="#06101f">
+<link rel="icon" type="image/png" href="assets/favicon.png">
+<link rel="apple-touch-icon" href="assets/apple-touch-icon.png">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/barlow-condensed@5.3.0/600.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/barlow-condensed@5.3.0/800.css">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource-variable/inter@5.3.0/index.css">
@@ -28,7 +30,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .skip:focus{left:8px}
 
 /* film */
-#film{position:fixed;inset:0;width:100%;height:100%;display:block;z-index:0;background:#000}
+#film{position:fixed;left:0;top:0;width:100%;height:100vh;height:100lvh;display:block;z-index:0;background:#000}
+#lvh{position:fixed;top:0;left:0;width:0;height:100vh;height:100lvh;visibility:hidden;pointer-events:none}
 .fx{position:fixed;inset:0;pointer-events:none;z-index:1}
 .fx.vig{background:radial-gradient(120% 90% at 50% 45%,transparent 55%,rgba(0,0,0,.55) 100%)}
 .fx.grain{opacity:.09;mix-blend-mode:overlay;background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");animation:grain .9s steps(4) infinite}
@@ -40,8 +43,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 /* loader */
 #loader{position:fixed;inset:0;z-index:200;background:var(--ink);display:grid;place-items:center;transition:opacity .8s,visibility .8s}
 #loader.done{opacity:0;visibility:hidden}
-#loader .mark{font-family:var(--display);font-weight:800;font-style:italic;font-size:clamp(64px,12vw,150px);display:flex;align-items:baseline;gap:.04em}
-#loader .dot{display:inline-block;width:.24em;height:.24em;border-radius:50%;margin:0 .02em}
+#loader .mark{width:clamp(140px,22vw,200px);height:auto;border-radius:50%;animation:pulse 1.6s ease-in-out infinite;box-shadow:0 20px 60px -20px rgba(0,0,0,.8)}
+@keyframes pulse{50%{transform:scale(1.04)}}
 #loader .bar{position:absolute;left:50%;bottom:18vh;width:200px;margin-left:-100px;height:2px;background:rgba(255,255,255,.12);border-radius:2px;overflow:hidden}
 #loader .bar i{position:absolute;inset:0;background:linear-gradient(90deg,var(--ice),#fff,var(--red));transform-origin:left;transform:scaleX(0);transition:transform .3s}
 #loader small{position:absolute;bottom:calc(18vh - 30px);left:0;right:0;text-align:center;font-size:11px;letter-spacing:.3em;text-transform:uppercase;color:var(--muted)}
@@ -50,7 +53,8 @@ button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
 .nav{position:fixed;top:0;left:0;right:0;z-index:50;display:flex;align-items:center;gap:20px;padding:16px var(--pad);transition:background .4s,padding .4s}
 .nav.solid{background:rgba(6,14,30,.66);backdrop-filter:blur(14px) saturate(1.3);-webkit-backdrop-filter:blur(14px) saturate(1.3);padding-top:10px;padding-bottom:10px;border-bottom:1px solid var(--line)}
 .logo{display:flex;align-items:center;text-decoration:none}
-.logo svg{height:40px;width:auto;display:block}
+.logo img{height:64px;width:64px;display:block;border-radius:50%;box-shadow:0 6px 24px -8px rgba(0,0,0,.6);transition:height .4s,width .4s}
+.nav.solid .logo img{height:50px;width:50px}
 .nav .links{display:flex;gap:26px;margin-left:auto;font-size:14px;font-weight:500}
 .nav .links a{text-decoration:none;opacity:.82}
 .nav .links a:hover{opacity:1}
@@ -169,7 +173,7 @@ footer{position:relative;z-index:2;padding:28px var(--pad) 40px;display:flex;jus
 @media (max-width:980px){.nav .links{display:none}.nav .right{margin-left:auto}.rail{display:none}}
 @media (max-width:820px){
   .nav .tel,.nav .right>.btn.red{display:none}
-  .logo svg{height:34px}
+  .logo img,.nav.solid .logo img{height:44px;width:44px}
   .left{left:var(--pad);right:var(--pad);top:auto;bottom:calc(92px + env(safe-area-inset-bottom));transform:none;max-width:none}
   #ovHero h1{font-size:clamp(52px,14vw,88px);margin:14px 0}
   #ovHero .ctas,.hint{display:none}
@@ -179,7 +183,7 @@ footer{position:relative;z-index:2;padding:28px var(--pad) 40px;display:flex;jus
   .xlist{margin-top:12px}.xlist li{padding:9px 0}.xlist li:not(.on){display:none}.xlist h3{font-size:20px}
   .caption{bottom:calc(100px + env(safe-area-inset-bottom));width:88vw}
   .meter{left:var(--pad);right:var(--pad);width:auto;bottom:calc(88px + env(safe-area-inset-bottom))}
-  #ovWash{bottom:auto;top:84px}
+  .badge.before,.badge.after{top:92px}
   #ovSvcHead{top:84px;right:var(--pad)}
   #ovSvcHead .lead{display:none}
   #track{bottom:calc(86px + env(safe-area-inset-bottom));gap:14px}
@@ -201,11 +205,12 @@ footer{position:relative;z-index:2;padding:28px var(--pad) 40px;display:flex;jus
 <a class="skip" href="#contact" data-i18n="skip">Aller au formulaire de contact</a>
 
 <div id="loader" aria-hidden="true">
-  <div class="mark">M<span class="dot" style="background:#1f5fd6"></span>E<span class="dot" style="background:#e1262d"></span>S</div>
+  <img class="mark" src="assets/logo-512.webp" width="200" height="200" alt="">
   <div class="bar"><i id="loadBar"></i></div>
   <small>Climatisation • Chauffage</small>
 </div>
 
+<div id="lvh"></div>
 <canvas id="film" aria-hidden="true"></canvas>
 <div class="fx scrimL" id="scrimL"></div>
 <div class="fx scrimB" id="scrimB"></div>
@@ -215,15 +220,7 @@ footer{position:relative;z-index:2;padding:28px var(--pad) 40px;display:flex;jus
 
 <header class="nav" id="nav">
   <a class="logo" href="#top" data-go="0" aria-label="M.E.S Climatisation — accueil">
-    <svg viewBox="0 0 168 52" aria-hidden="true">
-      <path d="M6 23 30 7l24 16" fill="none" stroke="#fff" stroke-width="3.2" stroke-linejoin="round"/>
-      <path d="M30 7l24 16" fill="none" stroke="#e1262d" stroke-width="3.2"/>
-      <rect x="27" y="14" width="6" height="6" rx="1" fill="#fff"/>
-      <text x="62" y="31" font-family="Barlow Condensed, Arial Narrow, sans-serif" font-weight="800" font-style="italic" font-size="34" fill="#fff" letter-spacing="1">M<tspan fill="#8fdcff">.</tspan>E<tspan fill="#e1262d">.</tspan>S</text>
-      <text x="63" y="46" font-family="Barlow Condensed, Arial Narrow, sans-serif" font-weight="600" font-size="11.5" fill="#fff" letter-spacing="3.1">CLIMATISATION</text>
-      <circle cx="12" cy="40" r="5" fill="#1f5fd6"/><circle cx="48" cy="40" r="5" fill="#e1262d"/>
-      <path d="M12 36.5v7M8.5 40h7" stroke="#fff" stroke-width="1.4"/><circle cx="48" cy="40" r="2" fill="#fff"/>
-    </svg>
+    <img src="assets/logo-256.webp" width="56" height="56" alt="M.E.S Climatisation — Climatisation • Chauffage">
   </a>
   <nav class="links" aria-label="Principal">
     <a href="#s1" data-go="1" data-i18n="nav1">Diagnostic</a>
@@ -405,10 +402,11 @@ const SEG = [
 ];
 const RAIL_SEG = ['hero', 'diag', 'inside', 'wash', 'svc', 'area'];
 let starts = [], total = 0, contactStart = 0, contactEnd = 1;
+const viewH = () => $('#lvh').offsetHeight || innerHeight;
 function layout() {
-  const H = innerHeight;
+  const H = viewH();
   const trackDist = Math.max(0, track.scrollWidth - innerWidth);
-  SEG.find(s => s.key === 'svc').px = trackDist * 1.1 + H * .6;
+  SEG.find(s => s.key === 'svc').px = trackDist * 1.3 + H * .8;
   let y = 0; starts = [];
   SEG.forEach(s => { if (s.key !== 'svc') s.px = s.vh / 100 * H; starts.push(y); y += s.px; });
   total = y;
@@ -451,7 +449,8 @@ function nearest(c, f) {
 /* ---------- canvas ---------- */
 const cv = $('#film'), g = cv.getContext('2d');
 let DPR = 1;
-function size() { DPR = Math.min(devicePixelRatio || 1, 2); cv.width = innerWidth * DPR; cv.height = innerHeight * DPR; g.imageSmoothingQuality = 'high'; lastKey = ''; layout(); }
+let lastW = 0;
+function size() { DPR = Math.min(devicePixelRatio || 1, 2); lastW = innerWidth; cv.width = innerWidth * DPR; cv.height = viewH() * DPR; g.imageSmoothingQuality = 'high'; lastKey = ''; layout(); }
 const FOCAL = { c1: isMobile ? .74 : .62, c2: .56, c3: .6, c4: .5, c5: .5, c6: .52 };
 function drawImg(im, alpha, c) {
   if (!im) return;
@@ -552,7 +551,7 @@ function frame(time) {
   if (w.s.key === 'wash') $('#meterFill').style.width = (sstep(.05, .95, w.p) * 100) + '%';
   // services track
   const svc = SEG[4], si = 4;
-  const tp = w.i === si ? w.p : w.i > si ? 1 : 0;
+  const tp = w.i === si ? hold(w.p, .12, .14) : w.i > si ? 1 : 0;
   const tOp = w.i === si ? sstep(0, .04, w.p) * (1 - sstep(.96, 1, w.p)) : 0;
   track.style.opacity = tOp; track.classList.toggle('vis', tOp > .01);
   track.style.transform = `translate3d(${-tp * Math.max(0, track.scrollWidth - innerWidth)}px,0,0)`;
@@ -567,7 +566,7 @@ function frame(time) {
 }
 
 /* ---------- boot ---------- */
-addEventListener('resize', size);
+addEventListener('resize', () => { if (isMobile && innerWidth === lastW) return; size(); });
 size(); if (lang !== 'fr') applyLang(lang);
 if (lenis) lenis.stop();
 (async () => {
